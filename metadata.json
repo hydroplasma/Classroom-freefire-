@@ -1,0 +1,6 @@
+{
+  "name": "Class Royale Academy",
+  "description": "Thai Educational RPG Gamification Platform for managing interactive classroom activities, quests, tracking HP/EP/CP/EXP stats, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

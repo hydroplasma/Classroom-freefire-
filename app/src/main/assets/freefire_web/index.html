@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Royale: Free Fire Web App Edition</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- FontAwesome for Gaming Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 for Premium Notifications -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Google Fonts for Gaming HUD -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #0b0c10;
+            color: #f5f6fa;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .hud-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Custom Glowing & Flame Effects (Free Fire Aesthetics) */
+        .ff-glow-orange {
+            box-shadow: 0 0 15px rgba(254, 63, 2, 0.6);
+        }
+        .ff-glow-yellow {
+            box-shadow: 0 0 15px rgba(255, 184, 0, 0.6);
+        }
+        .ff-glow-cyber {
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+        .ff-gradient-orange {
+            background: linear-gradient(135deg, #FE3F02 0%, #FFB800 100%);
+        }
+        .ff-gradient-panel {
+            background: linear-gradient(180deg, #1f222e 0%, #111319 100%);
+        }
+        /* Fire Particle styling overlay */
+        .fire-bg {
+            position: relative;
+            background-image: radial-gradient(circle at top, rgba(254, 63, 2, 0.15) 0%, rgba(11, 12, 16, 0) 70%);
+        }
+        /* Web Audio API Sound Trigger Effect */
+        .btn-active:active {
+            transform: scale(0.95);
+            transition: transform 0.05s ease-in-out;
+        }
+        /* Rotating Wheel Speed Animation */
+        .wheel-spin-fast {
+            animation: rotate 0.1s linear infinite;
+        }
+        @keyframes rotate {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        /* Grandmaster Rank Flaming Animation */
+        .flaming-rank {
+            position: relative;
+            animation: pulse-glow 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes pulse-glow {
+            from {
+                filter: drop-shadow(0 0 5px rgba(254, 63, 2, 0.8));
+            }
+            to {
+                filter: drop-shadow(0 0 15px rgba(255, 184, 0, 1)) saturate(1.5);
+            }
+        }
+    </style>
+</head>
+<body class="fire-bg min-h-screen">
+    <div id="app" class="flex flex-col min-h-screen">
+        
+        <!-- TOP STATUS HEADER HUD (FREE FIRE HUD STYLE) -->
+        <header class="bg-[#12141c] border-b border-[#FE3F02]/30 px-4 py-3 sticky top-0 z-50 shadow-md">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <!-- Branding & Rank logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="flaming-rank bg-gradient-to-br from-[#FE3F02] to-[#FFB800] p-1.5 rounded-md flex items-center justify-center">
+                        <i class="fa-solid fa-fire text-black text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="hud-font font-black tracking-wider text-xl leading-none text-transparent bg-clip-text bg-gradient-to-r from-[#FE3F02] to-[#FFB800]">
+                            CLASS ROYALE <span class="text-white text-xs px-1.5 py-0.5 rounded bg-[#FE3F02] align-middle hud-font">WEB-APP PWA</span>
+                        </h1>
+                        <p class="text-[10px] text-gray-400 font-semibold tracking-widest">FREE FIRE SURVIVAL SIMULATOR v2.6</p>
+                    </div>
+                </div>
+
+                <!-- Currency Display Indicators -->
+                <div class="flex items-center space-x-3">
+                    <!-- Gold Currency Box -->
+                    <div class="bg-black/40 border border-gray-700/80 rounded-full py-1 pl-3 pr-2 flex items-center space-x-2">
+                        <span class="hud-font text-xs text-[#FFB800] font-black tracking-wide">{{ gold.toLocaleString() }}</span>
+                        <div class="bg-gradient-to-br from-[#FFD700] to-[#FF8C00] w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-black font-extrabold shadow">
+                            <i class="fa-solid fa-coins"></i>
+                        </div>
+                    </div>
+                    <!-- Diamonds Currency Box -->
+                    <div class="bg-black/40 border border-gray-700/80 rounded-full py-1 pl-3 pr-2 flex items-center space-x-2">
+                        <span class="hud-font text-xs text-cyan-400 font-black tracking-wide">{{ diamonds.toLocaleString() }}</span>
+                        <div class="bg-gradient-to-br from-cyan-400 to-blue-600 w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-white font-extrabold shadow-cyan">
+                            <i class="fa-solid fa-gem text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SUB HEADER: SIMULATION CONSOLE BAR -->
+        <section class="bg-gradient-to-r from-[#FE3F02]/10 to-[#FFB800]/5 border-b border-yellow-500/10 py-2 px-4 shadow-inner">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-[#FFB800] font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-satellite-dish animate-pulse"></i>
+                    สถานะการรวมระบบควบคู่ฐานข้อมูล: 
+                    <span class="text-emerald-400 flex items-center gap-1">
+                        <i class="fa-solid fa-circle text-[8px]"></i> SQL Room Bridge Active
+                    </span>
+                </span>
+                
+                <!-- Quick Simulator triggers -->
+                <div class="flex items-center space-x-2">
+                    <span class="text-[10px] text-gray-400 font-bold">จำลองการรบ:</span>
+                    <button @click="adjustStat('hp', 5)" class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-400 hover:text-white text-[10px] px-2 py-0.5 rounded border border-emerald-500/50 font-bold transition-all btn-active">
+                        +5 HP 🛡️
+                    </button>
+                    <button @click="adjustStat('ep', 5)" class="bg-[#FFB800]/20 hover:bg-[#FFB800] text-[#FFB800] hover:text-black text-[10px] px-2 py-0.5 rounded border border-[#FFB800]/50 font-bold transition-all btn-active">
+                        +5 EP 🔥
+                    </button>
+                    <button @click="adjustStat('cp', 5)" class="bg-cyan-600/20 hover:bg-cyan-600 text-cyan-400 hover:text-white text-[10px] px-2 py-0.5 rounded border border-cyan-500/50 font-bold transition-all btn-active">
+                        +5 CP ⚡
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN LAYOUT NAVIGATION -->
+        <main class="flex-grow max-w-6xl w-full mx-auto p-4 flex flex-col md:flex-row gap-4 mb-16">
+            
+            <!-- LEFT PANEL: PROFILE HUD CARD (THE SURVIVOR CARD) -->
+            <aside class="md:w-1/3 flex flex-col space-y-4">
+                <div class="ff-gradient-panel border-2 border-[#FE3F02]/40 rounded-xl p-5 shadow-lg relative overflow-hidden flex flex-col">
+                    <!-- Glow decoration -->
+                    <div class="absolute -top-12 -right-12 w-32 h-32 bg-[#FE3F02]/20 rounded-full blur-2xl"></div>
+                    
+                    <!-- Survivor Header Card -->
+                    <div class="flex items-center space-x-3 mb-4 z-10">
+                        <div class="relative">
+                            <span class="absolute -top-1 -left-1 bg-[#FE3F02] text-black text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase leading-none border border-[#000] z-20">LV.{{ student.level }}</span>
+                            <img :src="characterAvatar" alt="Character" class="w-16 h-16 rounded-xl border-2 border-[#FFB800] bg-zinc-800 object-cover shadow-inner hover:scale-105 transition-all">
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-1.5">
+                                <span class="bg-[#FFB800] text-black text-[9px] font-black px-1.5 py-0.2 rounded-sm tracking-wide">SURVIVOR</span>
+                                <span class="text-xs text-gray-400 font-bold">ห้อง {{ student.classroom }}</span>
+                            </div>
+                            <h2 class="text-lg font-black tracking-wide text-white">{{ student.name }}</h2>
+                            <p class="text-xs text-gray-400 flex items-center gap-1">
+                                <i class="fa-solid fa-shield-halved text-cyan-400 text-[10px]"></i> ฉายา: <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-300 font-bold">{{ student.currentTitle }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- FLAMING RANK TROPHY HUD (Grandmaster / Heroic styling) -->
+                    <div class="bg-black/50 border border-zinc-800 rounded-lg p-3 flex items-center justify-between mb-4 z-10">
+                        <div class="flex items-center space-x-3">
+                            <div class="flaming-rank flex items-center justify-center">
+                                <i v-if="gameRank === 'GRANDMASTER'" class="fa-solid fa-crown text-3xl text-orange-500"></i>
+                                <i v-else-if="gameRank === 'HEROIC'" class="fa-solid fa-shield text-3xl text-red-500"></i>
+                                <i v-else-if="gameRank === 'DIAMOND'" class="fa-solid fa-gem text-3xl text-cyan-400"></i>
+                                <i v-else class="fa-solid fa-award text-3xl text-yellow-500"></i>
+                            </div>
+                            <div>
+                                <span class="hud-font text-[9px] text-[#FFB800] font-black block tracking-wider leading-none">RANK POINT CLASSIFICATION</span>
+                                <span class="hud-font text-lg text-white font-extrabold tracking-wide">{{ gameRank }}</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="hud-font text-[10px] text-gray-500 block leading-none">SCORE</span>
+                            <span class="hud-font text-sm text-yellow-400 font-black">{{ rankPoints }} RP</span>
+                        </div>
+                    </div>
+
+                    <!-- ATTRIBUTES STAT BARS (HP, EP, CP) -->
+                    <div class="space-y-3 z-10">
+                        <div class="border-t border-zinc-800 pt-3">
+                            <div class="flex justify-between items-center mb-1 text-xs">
+                                <span class="flex items-center gap-1 font-extrabold text-emerald-400">
+                                    <i class="fa-solid fa-heart pulse"></i> HP (Honor Points - พฤติกรรมดี)
+                                </span>
+                                <span class="hud-font font-black text-white bg-emerald-950/80 px-1.5 py-0.2 rounded border border-emerald-500/30 text-[10px]">{{ student.hp }} / 100</span>
+                            </div>
+                            <div class="w-full bg-zinc-900 rounded-full h-3 border border-zinc-800 overflow-hidden">
+                                <div class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-300" :style="{ width: student.hp + '%' }"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-xs">
+                                <span class="flex items-center gap-1 font-extrabold text-[#FFB800]">
+                                    <i class="fa-solid fa-bolt"></i> EP (Ethic Points - คุณธรรมนำชีวิต)
+                                </span>
+                                <span class="hud-font font-black text-white bg-[#FFB800]/10 px-1.5 py-0.2 rounded border border-[#FFB800]/30 text-[10px]">{{ student.ep }} / 100</span>
+                            </div>
+                            <div class="w-full bg-zinc-900 rounded-full h-3 border border-zinc-800 overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#FE3F02] to-[#FFB800] h-full rounded-full transition-all duration-300" :style="{ width: student.ep + '%' }"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-xs">
+                                <span class="flex items-center gap-1 font-extrabold text-cyan-400">
+                                    <i class="fa-solid fa-shield-cat"></i> CP (Contribution Points - ความมีส่วนร่วม)
+                                </span>
+                                <span class="hud-font font-black text-white bg-cyan-950/80 px-1.5 py-0.2 rounded border border-cyan-500/30 text-[10px]">{{ student.cp }} / 100</span>
+                            </div>
+                            <div class="w-full bg-zinc-900 rounded-full h-3 border border-zinc-800 overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#00E5FF] to-[#00838F] h-full rounded-full transition-all duration-300" :style="{ width: student.cp + '%' }"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHOOSE PROFILE SKILL (Kelly/Alok theme character switcher) -->
+                    <div class="border-t border-zinc-800 pt-4 mt-4">
+                        <label class="text-[10px] font-black text-gray-500 block uppercase tracking-wider mb-2">ติดตั้งสกิลพิเศษตัวรอดเกมกระดาน</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button @click="selectCharacter('kelly')" :class="['p-1.5 rounded-lg border text-xs font-bold flex flex-col items-center gap-1 transition-all btn-active', activeCharacter === 'kelly' ? 'border-[#FE4003] bg-[#FE4003]/20 text-[#FE4003]' : 'border-zinc-800 bg-zinc-900 text-gray-400']">
+                                <i class="fa-solid fa-person-running text-lg"></i>
+                                <span>Kelly (วิ่งเร็ว/มาเช้า)</span>
+                            </button>
+                            <button @click="selectCharacter('alok')" :class="['p-1.5 rounded-lg border text-xs font-bold flex flex-col items-center gap-1 transition-all btn-active', activeCharacter === 'alok' ? 'border-[#FFB800] bg-[#FFB800]/10 text-[#FFB800]' : 'border-zinc-800 bg-zinc-900 text-gray-400']">
+                                <i class="fa-solid fa-music text-lg"></i>
+                                <span>Alok (แอมเบียนต์มีพลัง)</span>
+                            </button>
+                            <button @click="selectCharacter('chrono')" :class="['p-1.5 rounded-lg border text-xs font-bold flex flex-col items-center gap-1 transition-all btn-active', activeCharacter === 'chrono' ? 'border-cyan-400 bg-cyan-400/10 text-cyan-400' : 'border-zinc-800 bg-zinc-900 text-gray-400']">
+                                <i class="fa-solid fa-gamepad text-lg"></i>
+                                <span>Chrono (เกราะต้านงานด่วน)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TACTICAL RADAR INTEL INFO -->
+                <div class="bg-zinc-950/80 border border-zinc-800 rounded-xl p-4 flex flex-col">
+                    <h3 class="hud-font font-black text-[#FE3F02] text-xs uppercase tracking-wide flex items-center gap-1 mb-2">
+                        <i class="fa-solid fa-circle-nodes text-[8px] animate-ping"></i> TACTICAL SYSTEM OVERVIEW
+                    </h3>
+                    <ul class="text-[11px] text-gray-400 space-y-1.5">
+                        <li class="flex justify-between border-b border-zinc-900 pb-1">
+                            <span>รหัสประจำตัว:</span>
+                            <span class="text-white font-mono uppercase">{{ student.studentId }}</span>
+                        </li>
+                        <li class="flex justify-between border-b border-zinc-900 pb-1">
+                            <span>ผู้ปกครองสังกัด:</span>
+                            <span class="text-[#FFB800] font-bold">VIP PARENT (p_001)</span>
+                        </li>
+                        <li class="flex justify-between">
+                            <span>สกิลงัดติดตัว:</span>
+                            <span class="text-cyan-400 font-bold uppercase">{{ activeCharacter }} PASSIVE</span>
+                        </li>
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- RIGHT PANEL: INTERACTIVE CAROUSEL MENU OR TABS -->
+            <section class="flex-grow flex flex-col space-y-4">
+                
+                <!-- WEBARCH MODE TAB CONTROLLERS -->
+                <nav class="bg-[#191c24] border border-zinc-800 rounded-lg p-1.5 flex space-x-1.5">
+                    <button @click="currentTab = 'royale'" :class="['flex-1 py-2 text-xs font-black rounded-md tracking-wider flex items-center justify-center gap-1 transition-all uppercase', currentTab === 'royale' ? 'ff-gradient-orange text-black' : 'text-gray-400 hover:text-white']">
+                        <i class="fa-solid fa-dice"></i> LUCK ROYALE
+                    </button>
+                    <button @click="currentTab = 'missions'" :class="['flex-1 py-2 text-xs font-black rounded-md tracking-wider flex items-center justify-center gap-1 transition-all uppercase', currentTab === 'missions' ? 'ff-gradient-orange text-black' : 'text-gray-400 hover:text-white']">
+                        <i class="fa-solid fa-circle-exclamation"></i> BATTLE MISSIONS
+                    </button>
+                    <button @click="currentTab = 'shop'" :class="['flex-1 py-2 text-xs font-black rounded-md tracking-wider flex items-center justify-center gap-1 transition-all uppercase', currentTab === 'shop' ? 'ff-gradient-orange text-black' : 'text-gray-400 hover:text-white']">
+                        <i class="fa-solid fa-truck-ramp-box"></i> AIRDROP SHOP
+                    </button>
+                    <button @click="currentTab = 'weapons'" :class="['flex-1 py-2 text-xs font-black rounded-md tracking-wider flex items-center justify-center gap-1 transition-all uppercase', currentTab === 'weapons' ? 'ff-gradient-orange text-black' : 'text-gray-400 hover:text-white']">
+                        <i class="fa-solid fa-gun"></i> ARMORY
+                    </button>
+                </nav>
+
+                <!-- TAB 1: FREE FIRE LUCK ROYALE SPIN WHEEL -->
+                <div v-if="currentTab === 'royale'" class="ff-gradient-panel border border-[#FFB800]/30 rounded-xl p-5 shadow-lg flex flex-col items-center">
+                    <div class="text-center mb-4">
+                        <h3 class="hud-font font-black text-xl text-[#FFB800] tracking-wider uppercase flex items-center justify-center gap-1">
+                            <span class="animate-pulse">🔥</span> FREE FIRE LUCKY GOLD ROYALE <span class="animate-pulse">🔥</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">ใช้เหรียญทอง 100 Gold เพื่อสุ่มสปินคุ้มตาสลึง ชิงไอเทมระดับตำนานสุดวิเศษ!</p>
+                    </div>
+
+                    <!-- SPIN WHEEL STRUCTURE AND UI -->
+                    <div class="relative w-64 h-64 flex items-center justify-center mb-6">
+                        <!-- Red Outer Frame -->
+                        <div class="absolute inset-0 rounded-full border-4 border-[#FE3F02] ff-glow-orange opacity-40"></div>
+                        <div class="absolute inset-2 rounded-full border-2 border-[#FFB800] opacity-80"></div>
+                        
+                        <!-- Spinning Element -->
+                        <div :class="['w-56 h-56 rounded-full bg-zinc-900 border border-zinc-800 transition-transform duration-3000 ease-out flex items-center justify-center overflow-hidden relative', isSpinning ? 'wheel-spin-fast' : '']" :style="spinStyle">
+                            <!-- Pizza Wedge lines or prize layouts inside the wheel -->
+                            <div class="absolute inset-0 grid grid-cols-2 grid-rows-2 opacity-25">
+                                <div class="border-r border-b border-gray-700"></div>
+                                <div class="border-l border-b border-gray-700"></div>
+                                <div class="border-r border-t border-gray-700"></div>
+                                <div class="border-l border-t border-gray-700"></div>
+                            </div>
+                            <!-- Current Wheel Labels -->
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="text-center z-10">
+                                    <div class="bg-black/80 px-2 py-1 rounded border border-[#FFB800]/50 text-[10px] text-yellow-400 font-black">
+                                        {{ lastWonItem ? 'ล่าสุด: ' + lastWonItem : 'หมุนชิงรางวัล' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Golden Selector Pointer Arrow -->
+                        <div class="absolute -top-1 w-6 h-6 bg-[#FE3F02] rotate-45 transform flex items-center justify-center border border-white rounded shadow-md z-20">
+                            <i class="fa-solid fa-caret-down text-white -rotate-45 text-xs"></i>
+                        </div>
+                    </div>
+
+                    <!-- ACTION BUTTONS -->
+                    <div class="flex space-x-3 w-full max-w-sm">
+                        <button @click="spinRoyale" :disabled="isSpinning || gold < 100" class="flex-1 ff-gradient-orange disabled:opacity-40 text-black py-3 px-4 rounded-lg font-black text-sm tracking-wide shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1.5 btn-active">
+                            <i class="fa-solid fa-gamepad animate-bounce"></i> SPIN x1 (100 GOLD)
+                        </button>
+                        <button @click="claimDailySupply" :disabled="claimedDaily" class="bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white shrink-0 px-4 py-2 rounded-lg font-bold text-xs flex items-center justify-center gap-1 transition-all btn-active">
+                            <i class="fa-solid fa-parachute-box"></i> CLAIM AIRDROP
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: BATTLE MISSIONS -->
+                <div v-if="currentTab === 'missions'" class="ff-gradient-panel border border-zinc-800 rounded-xl p-5 shadow-lg">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="hud-font font-black text-[#FE3F02] tracking-wider text-sm flex items-center gap-1.5 uppercase">
+                                <i class="fa-solid fa-crosshairs"></i> BATTLEFIELD STUDY MISSION CHECKS
+                            </h3>
+                            <p class="text-xs text-gray-400">เข้าคลาสเรียน ส่งความลับวิชาการ เผากองขยะรับไอเทมแอร์พอร์ท</p>
+                        </div>
+                        <span class="bg-zinc-800 text-yellow-400 px-2 py-1 rounded text-[10px] font-black hud-font flex items-center gap-1">
+                            <i class="fa-solid fa-medal text-xs"></i> ปฏิบัติการณ์อยู่
+                        </span>
+                    </div>
+
+                    <!-- Mission Cards -->
+                    <div class="space-y-3">
+                        <div v-for="mission in missions" :key="mission.id" class="bg-black/30 border border-zinc-800/80 rounded-lg p-3.5 flex justify-between items-center hover:border-zinc-700 transition-all">
+                            <div class="flex items-start space-x-3">
+                                <div class="bg-zinc-900 border-2 border-[#FE3F02]/40 w-10 h-10 rounded-md flex items-center justify-center text-orange-500 mt-1">
+                                    <i :class="mission.icon"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-white">{{ mission.title }}</h4>
+                                    <p class="text-[11px] text-gray-400 mt-0.5">{{ mission.desc }}</p>
+                                    <div class="flex items-center space-x-2 mt-1.5">
+                                        <span class="bg-[#FFB800]/10 text-yellow-400 text-[9px] px-1.5 py-0.2 rounded border border-yellow-500/10 font-bold">
+                                            +{{ mission.coins }} Coins 🪙
+                                        </span>
+                                        <span class="bg-cyan-500/10 text-cyan-400 text-[9px] px-1.5 py-0.2 rounded border border-cyan-500/10 font-bold">
+                                            +{{ mission.ep }} EP 🔥
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button @click="completeMission(mission)" :disabled="mission.completed" :class="['py-2 px-3 rounded text-xs font-extrabold transition-all btn-active leading-none flex items-center gap-1', mission.completed ? 'bg-zinc-800/50 text-gray-500 cursor-not-allowed' : 'ff-gradient-orange text-black hover:brightness-110']">
+                                <i v-if="mission.completed" class="fa-solid fa-check"></i>
+                                <span>{{ mission.completed ? 'เสร็จสิ้น' : 'รุกรบ!' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: AIRDROP SHOP -->
+                <div v-if="currentTab === 'shop'" class="ff-gradient-panel border border-zinc-800 rounded-xl p-5 shadow-lg">
+                    <div class="mb-4">
+                        <h3 class="hud-font font-black text-cyan-400 tracking-wider text-sm flex items-center gap-1.5 uppercase">
+                            <i class="fa-solid fa-truck-ramp-box"></i> BERMUDA AIRDROP MYSTERY CRATES
+                        </h3>
+                        <p class="text-xs text-gray-400">ร้านขายอุปกรณ์รบ แลกซื้อของสนับสนุนการเรียนได้ด้วยเหรียญและเพชร</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div v-for="item in shopItems" :key="item.id" class="bg-black/35 border border-zinc-800/90 rounded-lg p-3.5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start mb-2">
+                                    <span class="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded bg-zinc-800 text-[#FFB800] border border-[#FFB800]/20">{{ item.tag }}</span>
+                                    <span class="text-xs font-mono font-black" :class="item.costType === 'gold' ? 'text-yellow-400' : 'text-cyan-400'">
+                                        {{ item.price }} {{ item.costType === 'gold' ? 'Gold 🪙' : 'Diamond 💎' }}
+                                    </span>
+                                </div>
+                                <h4 class="text-xs font-black text-white flex items-center gap-1.5">
+                                    <i :class="item.icon" class="text-orange-500"></i>
+                                    {{ item.name }}
+                                </h4>
+                                <p class="text-[11px] text-gray-400 mt-1 mb-3">{{ item.desc }}</p>
+                            </div>
+                            <button @click="buyCrate(item)" class="w-full text-center py-1.5 rounded text-xs font-extrabold transition-all border border-transparent ff-gradient-orange text-black hover:brightness-110 btn-active">
+                                แลกซื้อกล่อง
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: WEAPON ARMORY -->
+                <div v-if="currentTab === 'weapons'" class="ff-gradient-panel border border-zinc-800 rounded-xl p-5 shadow-lg">
+                    <div class="mb-4">
+                        <h3 class="hud-font font-black text-yellow-500 tracking-wider text-sm flex items-center gap-1.5 uppercase">
+                            <i class="fa-solid fa-gun"></i> SURVIVAL WEAPON ARMORY (คลังอาวุธระดับเทพ)
+                        </h3>
+                        <p class="text-xs text-gray-400">พัฒนาปืนตามคุณสมบัติการส่งงาน ปัดเป่าสิ่งกีดขวางในคลาส</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Gun card 1 -->
+                        <div class="bg-black/30 border border-zinc-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div class="flex items-center space-x-3.5">
+                                <div class="bg-zinc-900 border-2 border-orange-500/20 p-2.5 rounded-lg flex items-center justify-center text-orange-500 text-3xl">
+                                    <i class="fa-solid fa-gun"></i>
+                                </div>
+                                <div>
+                                    <h4 class="hud-font text-xs font-extrabold text-[#FFB800] tracking-wider leading-none">M4A1 - DRAGON SOUL (+GPA BOOST)</h4>
+                                    <span class="text-[10px] text-gray-500 mt-0.5 inline-block">ปืนคู่ใจนักส่งกระดาน เสริมด้วยการขยันเรียนคูณสอง</span>
+                                    <!-- Mini parameters stats of the weapon -->
+                                    <div class="grid grid-cols-3 gap-2 mt-2">
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>ความแม่น: </span>
+                                            <span class="text-white font-bold">95%</span>
+                                        </div>
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>พลังโจม: </span>
+                                            <span class="text-[#FFB800] font-bold font-mono">89+</span>
+                                        </div>
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>รีโหลด: </span>
+                                            <span class="text-cyan-400 font-bold">120ms</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button @click="upgradeWeapon('M4A1')" class="bg-zinc-800 hover:bg-zinc-700 text-white font-black text-xs px-3.5 py-2 rounded-lg border border-zinc-700 btn-active">
+                                อัปเกรดคลาสอาวุธ
+                            </button>
+                        </div>
+
+                        <!-- Gun card 2 -->
+                        <div class="bg-black/30 border border-zinc-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div class="flex items-center space-x-3.5">
+                                <div class="bg-zinc-900 border-2 border-cyan-500/20 p-2.5 rounded-lg flex items-center justify-center text-cyan-400 text-3xl">
+                                    <i class="fa-solid fa-shield-cat"></i>
+                                </div>
+                                <div>
+                                    <h4 class="hud-font text-xs font-extrabold text-cyan-400 tracking-wider leading-none">MP40 - PREDATOR COBRA (+SPEED RUNNER)</h4>
+                                    <span class="text-[10px] text-gray-500 mt-0.5 inline-block">กระสุนถี่ปืนกลเบา สำหรับผู้ครองตารางเช็กอินเข้าห้องเรียนอย่างว่องไว</span>
+                                    <div class="grid grid-cols-3 gap-2 mt-2">
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>อัตราลั่น: </span>
+                                            <span class="text-white font-bold">99%</span>
+                                        </div>
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>ความเร็ว: </span>
+                                            <span class="text-emerald-400 font-bold">สูงสุด</span>
+                                        </div>
+                                        <div class="text-[9px] text-gray-400">
+                                            <span>รีคอยล์: </span>
+                                            <span class="text-yellow-400 font-bold">ต่ำมาก</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button @click="upgradeWeapon('MP40')" class="bg-zinc-800 hover:bg-zinc-700 text-white font-black text-xs px-3.5 py-2 rounded-lg border border-zinc-700 btn-active">
+                                อัปเกรดคลาสอาวุธ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- FLOATING COMBAT NEWS ticker / Logs -->
+        <footer class="bg-[#12141c] border-t border-[#FE3F02]/20 py-2.5 px-4 text-center mt-auto z-40">
+            <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:justify-between md:items-center gap-1">
+                <p class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider text-center md:text-left">
+                    <span class="text-yellow-400">💥 BOOYAH! WINNER INTEL LOGS:</span> {{ currentLogText }}
+                </p>
+                <p class="text-[9.5px] text-gray-600">พวงกุญแจกติกาและมาตรการความโปร่งใสความพฤติกรรมพิทักษ์คลาส Garena Class Royale 🔒</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- VUE WEB APPLICATION ENGINE -->
+    <script>
+        const { createApp, ref, computed } = Vue;
+
+        createApp({
+            setup() {
+                // Play arcade/gaming sound effects dynamically using Web Audio API
+                const playSound = (freq, type, duration) => {
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioCtx.createOscillator();
+                        const gainNode = audioCtx.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioCtx.destination);
+                        
+                        oscillator.frequency.value = freq;
+                        oscillator.type = type || 'sine';
+                        
+                        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                        
+                        oscillator.start();
+                        oscillator.stop(audioCtx.currentTime + duration);
+                    } catch (e) {
+                        console.log('Web Audio unsupported');
+                    }
+                };
+
+                // State segment
+                const gold = ref(1500);
+                const diamonds = ref(350);
+                const isSpinning = ref(false);
+                const lastWonItem = ref('');
+                const claimedDaily = ref(false);
+                const currentTab = ref('royale');
+                const activeCharacter = ref('kelly');
+                const wheelAngle = ref(0);
+
+                // Student data representation
+                const student = ref({
+                    name: "ปฏิธาน อัศวเวช",
+                    classroom: "ม.5/1",
+                    studentId: "S001",
+                    hp: 85,
+                    ep: 90,
+                    cp: 75,
+                    level: 5,
+                    currentTitle: "นักรบคุณธรรม"
+                });
+
+                // Compute student rank dynamically based on academic points (Free Fire style)
+                const gameRank = computed(() => {
+                    const avg = (student.value.hp + student.value.ep + student.value.cp) / 3;
+                    if (avg >= 90) return 'GRANDMASTER';
+                    if (avg >= 80) return 'HEROIC';
+                    if (avg >= 70) return 'DIAMOND';
+                    if (avg >= 60) return 'PLATINUM';
+                    return 'GOLD';
+                });
+
+                const rankPoints = computed(() => {
+                    return Math.floor((student.value.hp * 12) + (student.value.ep * 15) + (student.value.cp * 10));
+                });
+
+                const characterAvatar = computed(() => {
+                    if (activeCharacter.value === 'kelly') {
+                        return 'https://img.topupgarena.com/wp-content/uploads/2021/05/avatar-kelly-thuc-tinh-free-fire.jpg' || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2';
+                    } else if (activeCharacter.value === 'alok') {
+                        return 'https://i.pinimg.com/736x/87/03/db/8703db81eed464f21db59725f190ca3a.jpg';
+                    } else {
+                        return 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1vR81J68Tsz51XNl-2sIDnkaZ7z_3oA_Zlg&s';
+                    }
+                });
+
+                // Set character choice
+                const selectCharacter = (charName) => {
+                    activeCharacter.value = charName;
+                    playSound(400, 'triangle', 0.2);
+                    let title = "ผู้คุมกฎความคล่อง";
+                    if (charName === 'alok') title = "คีตราชันย์ความชอบ";
+                    if (charName === 'chrono') title = "ป้อมปราการความเป๊ะ";
+                    student.value.currentTitle = title;
+                    
+                    Swal.fire({
+                        title: `เปิดใช้งาน Passive สกิล ${charName.toUpperCase()}`,
+                        text: 'ทักษะติดตัวของตัวละครนี้ได้รับการรวมตราบันทึกในฐานข้อมูลคลาส Royale แล้ว!',
+                        icon: 'success',
+                        background: '#191c24',
+                        color: '#fff',
+                        confirmButtonColor: '#FE3F02'
+                    });
+                };
+
+                // Gold Royale Prizes List
+                const royalePrizes = [
+                    'กล่องกระสุนวิเศษสุ่มเกรด (+5 EP)',
+                    ' Kelly Awakening Costume Skin',
+                    'ถุงมือทหารพิทักษ์ความสะอาด (+3 CP)',
+                    'ตั๋วแอร์พอร์ตสปินฟรี 1 ใบ',
+                    'กระเป๋าเป้ทหารพกตำรา M1887',
+                    'สกินเป้ทองคำสปิน Booyah',
+                    'หมวกกองทัพเกรดพรีเมียม (+5 HP)',
+                    'การ์ดปืนกล MP40 Cobra'
+                ];
+
+                const spinStyle = computed(() => {
+                    return {
+                        transform: `rotate(${wheelAngle.value}deg)`
+                    };
+                });
+
+                // Spin the lucky royale wheel
+                const spinRoyale = () => {
+                    if (gold.value < 100) return;
+                    gold.value -= 100;
+                    isSpinning.value = true;
+                    playSound(150, 'sawtooth', 0.5);
+
+                    // Multi stages of synthesis loops to play clicking sound during spin
+                    let clickCount = 0;
+                    const interval = setInterval(() => {
+                        playSound(300 + (clickCount * 10), 'sine', 0.04);
+                        clickCount++;
+                        if (clickCount >= 20) clearInterval(interval);
+                    }, 100);
+
+                    setTimeout(() => {
+                        isSpinning.value = false;
+                        const randomIndex = Math.floor(Math.random() * royalePrizes.length);
+                        const wonPrize = royalePrizes[randomIndex];
+                        lastWonItem.value = wonPrize;
+                        wheelAngle.value += 1440 + (randomIndex * 45); // rotate elegantly
+
+                        // Win item effects & point boost
+                        if (randomIndex === 0) student.value.ep = Math.min(100, student.value.ep + 5);
+                        if (randomIndex === 6) student.value.hp = Math.min(100, student.value.hp + 5);
+                        if (randomIndex === 2) student.value.cp = Math.min(100, student.value.cp + 3);
+
+                        playSound(880, 'sine', 0.1);
+                        setTimeout(() => playSound(1320, 'sine', 0.3), 100);
+
+                        Swal.fire({
+                            title: '🏆 BOOYAH! สุ่มได้รับของขวัญ!',
+                            html: `คุณได้รับสิทธิ์ครอบครอง: <strong class="text-yellow-400">${wonPrize}</strong>`,
+                            icon: 'success',
+                            background: '#191c24',
+                            color: '#fff',
+                            confirmButtonColor: '#FFB800',
+                            confirmButtonText: 'รับไอเทมเข้ากองพล!'
+                        });
+                        addLog(`สุ่มวงล้อคุณธรรม ได้รับไอเทม ${wonPrize}`);
+                    }, 2500);
+                };
+
+                // Claim free daily supply points
+                const claimDailySupply = () => {
+                    gold.value += 300;
+                    diamonds.value += 50;
+                    claimedDaily.value = true;
+                    playSound(520, 'triangle', 0.4);
+                    
+                    Swal.fire({
+                        title: '📦 AIRDROP SUPPLIES ARRIVED!',
+                        text: 'แอร์ดรอปรัฐได้หยดแจก 300 Gold และ 50 Diamonds ครบถ้วน!',
+                        icon: 'success',
+                        background: '#111319',
+                        color: '#fff',
+                        confirmButtonColor: '#00E5FF'
+                    });
+                    addLog("รับกล่องสนับสนุนแอร์ดรอปเสบียงเสรีประจำวัน");
+                };
+
+                // Mission Data Set
+                const missions = ref([
+                    { id: 1, icon: 'fa-solid fa-graduation-cap', title: 'เคารพธงชาติและเข้าแถวทันเวลา', desc: 'มีส่วนร่วมเกื้อกูลสร้างวินัยกองทัพ', coins: 150, ep: 8, completed: false },
+                    { id: 2, icon: 'fa-solid fa-file-invoice', title: 'ส่งงานบ้านยุทธวิธีฟิสิกส์บาสเกตบอล', desc: 'พิชิตข้อสมมุติฐานแรงเสียดทานสมรภูมิ', coins: 200, ep: 10, completed: false },
+                    { id: 3, icon: 'fa-solid fa-broom', title: 'ทำความสะอาดค่ายทหาร (เขตสุขาภิบาลชั้น)', desc: 'ดูแลจัดเตรียมห้องเรียนให้น่านั่ง', coins: 100, ep: 5, completed: false }
+                ]);
+
+                // Complete mission logic
+                const completeMission = (mission) => {
+                    mission.completed = true;
+                    gold.value += mission.coins;
+                    student.value.ep = Math.min(100, student.value.ep + mission.ep);
+                    playSound(660, 'sine', 0.2);
+                    setTimeout(() => playSound(880, 'sine', 0.4), 150);
+
+                    Swal.fire({
+                        title: '🔥 MISSION COMPLETED!',
+                        text: `ปฏิบัติตระหนึกความดีสำเร็จ! ได้รับ ${mission.coins} Gold และปรับเพิ่มศาสนธรรม +${mission.ep} EP`,
+                        icon: 'success',
+                        background: '#191c24',
+                        color: '#fff',
+                        confirmButtonColor: '#FE3F02'
+                    });
+                    addLog(`รุกรบสำเร็จภารกิจประจำตัว: ${mission.title}`);
+                };
+
+                // Tactical Shop Items
+                const shopItems = ref([
+                    { id: 1, icon: 'fa-solid fa-shield-cat', tag: 'EP BOOST CRATE', name: 'กล่องคู่สมรสสารานุกรมคุณธรรม', desc: 'บำรุงจิตวิญญาณสู้รบ ปรับเพิ่ม 10 EP จู่โจมทันใจ', price: 350, costType: 'gold' },
+                    { id: 2, icon: 'fa-solid fa-helmet-safety', tag: 'SURVIVAL GEAR', name: 'หมวกทหารเกราะกระดาษทรายเกรด 3', desc: 'รักษาสถานะ Honor Points สูงสุด ต้านทานหักคะแนนชั่วคราว', price: 120, costType: 'diamond' },
+                    { id: 3, icon: 'fa-solid fa-kit-medical', tag: 'HEALTH KIT', name: 'กล่องปฐมพยาบาลพฤติกรรมกุลบุตร', desc: 'คืนฟื้นชีพคะแนน HP บาดเจ็บสะสม เพิ่มทันที +15 HP', price: 500, costType: 'gold' },
+                    { id: 4, icon: 'fa-solid fa-mask', tag: 'LEGEND SKIN', name: 'หน้ากากหัวกะโหลกฟาสต์เกรด Alok', desc: 'ลิมิเต็ดไอเทมอวาดสกิน สวยเท่ห์และเพิ่มพฤติกรรมคุณสมบัติพิเศษ', price: 200, costType: 'diamond' }
+                ]);
+
+                // Buy mystery crate
+                const buyCrate = (item) => {
+                    if (item.costType === 'gold') {
+                        if (gold.value < item.price) {
+                            Swal.fire('เหรียญทองไม่เพียงพอ!', 'กรุณาเข้าร่วมรบรับภารกิจวิชาการเพื่อสะสมเหรียญตราคลาส', 'error');
+                            return;
+                        }
+                        gold.value -= item.price;
+                    } else {
+                        if (diamonds.value < item.price) {
+                            Swal.fire('เพชรไม่เพียงพอ!', 'สะสมเพชรฟรีจากคุณูประการอู่แอร์ดรอปรายสัปดาห์', 'error');
+                            return;
+                        }
+                        diamonds.value -= item.price;
+                    }
+
+                    // Apply crate boost logic
+                    if (item.id === 1) student.value.ep = Math.min(100, student.value.ep + 10);
+                    if (item.id === 3) student.value.hp = Math.min(100, student.value.hp + 15);
+
+                    playSound(950, 'triangle', 0.3);
+                    Swal.fire({
+                        title: '🎁 ปลดล็อกกล่องแอร์ดรอปเสร็จสิ้น!',
+                        text: `คุณพึ่งจัดหาไอเทมสำหรับ ${item.name} บันทึกสำเร็จลงตราบัญชีสิงหนาทคุณธรรม`,
+                        icon: 'success',
+                        background: '#111319',
+                        color: '#fff',
+                        confirmButtonColor: '#FE3F02'
+                    });
+                    addLog(`สั่งซื้อสัมภาระรบ: ${item.name}`);
+                };
+
+                // Upgrade Weapons info
+                const upgradeWeapon = (weaponName) => {
+                    if (gold.value < 400) {
+                        Swal.fire('ทองไม่พอขัดลำกล้อง!', 'การขัดวิชาตระหนักอาวุธต้องใจใช้ทอง 400 Gold', 'error');
+                        return;
+                    }
+                    gold.value -= 400;
+                    student.value.cp = Math.min(100, student.value.cp + 4);
+                    playSound(1100, 'sawtooth', 0.25);
+                    
+                    Swal.fire({
+                        title: '🚀 อาวุธได้รับขอบขันพิกัดก้าวถัดไป!',
+                        text: `ขัดลำกล้องปืนยุทธการเสร็จเรียบร้อย! ปล่อยพลังวิภาษความสามารถในตระหนักคูณตัววัด และเพิ่มค่า +4 CP ⚡`,
+                        icon: 'success',
+                        background: '#191c24',
+                        color: '#fff',
+                        confirmButtonColor: '#FFB800'
+                    });
+                    addLog(`อัปเกรดชิ้นส่วนประกับปืน ${weaponName} และได้รับ +4 CP`);
+                };
+
+                // Dynamic live logs text
+                const combatLogs = [
+                    "สหาย ‘เจษฎารมณ์’ เลื่อนพรมแดนสู่ Heroic ด้วยคะแนน EP 82!",
+                    "แอร์ดรอปตกหล่นลงที่บริเวณโรงรถ บรรจุตำราเสริมคุณธรรม 5 เล่ม",
+                    "กองทัพคลาส Royale ประกาศใช้มาตรการคุ้มตารักษาความน่าไว้วางจิต",
+                    "ผู้ใช้ s_001 หมุน Gold Royale สปินโต้รุ่งได้รับ สกิน Kelly Awakening!",
+                    "คะแนนเฉลี่ยกองพลระดับประเทศสปินขึ้น 12% จากสัปดาห์ก่อน"
+                ];
+                const currentLogText = ref(combatLogs[0]);
+                setInterval(() => {
+                    const rnd = Math.floor(Math.random() * combatLogs.length);
+                    currentLogText.value = combatLogs[rnd];
+                }, 5000);
+
+                const addLog = (text) => {
+                    currentLogText.value = text;
+                };
+
+                // Manual Adjustments to test theme change instantly
+                const adjustStat = (statName, amount) => {
+                    playSound(800, 'sine', 0.08);
+                    student.value[statName] = Math.min(100, student.value[statName] + amount);
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        showConfirmButton: false,
+                        timer: 1500,
+                        timerProgressBar: true,
+                        background: '#191c24',
+                        color: '#fff',
+                        icon: 'info',
+                        title: `ปรับจำลองสำเร็จ: +${amount} ${statName.toUpperCase()}`
+                    });
+                    addLog(`สมาพันธ์คลาสปรับเพิี่มค่าสเปกประชากร ${statName.toUpperCase()} จำนวน +${amount}`);
+                };
+
+                // Integrate with potential Javascript Bridge from Kotlin app
+                window.updateFromAndroid = function(name, classroom, hp, ep, cp, level, title) {
+                    student.value.name = name || student.value.name;
+                    student.value.classroom = classroom || student.value.classroom;
+                    student.value.hp = hp !== undefined ? Number(hp) : student.value.hp;
+                    student.value.ep = ep !== undefined ? Number(ep) : student.value.ep;
+                    student.value.cp = cp !== undefined ? Number(cp) : student.value.cp;
+                    student.value.level = level !== undefined ? Number(level) : student.value.level;
+                    student.value.currentTitle = title || student.value.currentTitle;
+                };
+
+                return {
+                    gold,
+                    diamonds,
+                    student,
+                    activeCharacter,
+                    characterAvatar,
+                    selectCharacter,
+                    gameRank,
+                    rankPoints,
+                    currentTab,
+                    isSpinning,
+                    lastWonItem,
+                    claimedDaily,
+                    spinStyle,
+                    spinRoyale,
+                    claimDailySupply,
+                    missions,
+                    completeMission,
+                    shopItems,
+                    buyCrate,
+                    upgradeWeapon,
+                    currentLogText,
+                    adjustStat
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
